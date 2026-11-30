@@ -16,7 +16,7 @@ as $$
    from aura_private.identity() u
    join public.aura_clinics c on c.id = p_clinic
    join public.aura_members m on m.clinic_id = c.id and m.email = u.email
-   where not p_owner or c.owner_id = u.id
+   where not p_owner or c.owner_id = u.user_id
   );
 $$;
 
