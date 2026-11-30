@@ -36,29 +36,4 @@ jobs:
           node --check public/aura/features.js
 
       - name: Run standalone unit and deployment checks
-        run: |
-          set -e
-          for test_file in \
-            tests/access-notice.mjs \
-            tests/account-navigation.mjs \
-            tests/action-feedback.mjs \
-            tests/batch-records.mjs \
-            tests/build-environment.mjs \
-            tests/clinic-alerts.mjs \
-            tests/clinical-document.mjs \
-            tests/clinical-model.mjs \
-            tests/clinical-recovery-stream.mjs \
-            tests/cloud-error.mjs \
-            tests/database-backup.mjs \
-            tests/panel-renderer.mjs \
-            tests/password-recovery.mjs \
-            tests/phone.mjs \
-            tests/portable-backup-key.mjs \
-            tests/products-ui.mjs \
-            tests/public-seo.mjs \
-            tests/security-actions.mjs \
-            tests/team-model.mjs \
-            security/assert-deployment.mjs; do
-            echo "Running $test_file"
-            node "$test_file"
-          done
+        run: npm --prefix standalone test

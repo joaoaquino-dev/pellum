@@ -18,7 +18,7 @@ window.AURA_CONNECT = function(options) {
   showDeletedRecords = false;
  });
 
- const whatsappSvg = '<svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.8 7.4L3 21l1.8-5.2A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 7c0 5 4 8 8 9l1-3-3-1-1 1-3-3 1-1-1-2Z"/></svg>';
+ const whatsappSvg = globalThis.AURA_WHATSAPP_ICON || '';
  const syncReady = (msg = 'Aguarde o salvamento antes de continuar.') => {
   const s = window.AURA_CLINIC_SYNC?.();
   if (s && (s.pending || s.blocked)) {
