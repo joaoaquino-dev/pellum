@@ -5,8 +5,12 @@ window.AURA_CONNECT=function(options){
  const model=service.model;
  const dialog=document.createElement('dialog');dialog.id='clinicalDialog';dialog.className='clinical-dialog';
  dialog.setAttribute('aria-labelledby','clinicalTitle');document.body.append(dialog);
- let patientId=null,entries=[],summaryEntries=[],templates=[],access=null,epoch=0,dirty=false,busy=false,timer=null,activeWriter=null,mediaView=null,followupView=null,searchView=null;
+ let patientId=null,entries=[],summaryEntries=[],templates=[],access=null,epoch=0,dirty=false,busy=false,timer=null,activeWriter=null,mediaView=null,followupView=null,searchView=null,lastProfile=null;
  const find=s=>dialog.querySelector(s);
+ const hasOwnerId=()=>Boolean(options.cloud.clinic.owner_id);
+ const isOwner=()=>hasOwnerId()?options.cloud.clinic.owner_id===service.actorId:(options.cloud.clinic.role==='owner'||options.cloud.clinic.role==='manager');
+ const canManageAccess=()=>isOwner();
+ const isOwnSoloAccount=()=>isOwner()&&state.names.filter((_,i)=>!(state.inactivePros||[]).includes(i)).length===1;
  const button=(label,fn,secondary=true)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(secondary)b.className='secondary';b.onclick=fn;return b};
  const info=text=>{const el=find('#clinicalMessage');if(el)el.textContent=text};
  const safeClose=()=>{
@@ -19,7 +23,7 @@ window.AURA_CONNECT=function(options){
   // Logout/expiry must clear already displayed clinical data even if a user
   // cancels a navigation prompt from another part of the legacy application.
   epoch++;clearTimeout(timer);mediaView?.dispose();mediaView=null;followupView?.dispose();followupView=null;searchView?.dispose();searchView=null;dirty=false;busy=false;activeWriter=null;
-  entries=[];summaryEntries=[];templates=[];access=null;patientId=null;service.actorId=null;
+  entries=[];summaryEntries=[];templates=[];access=null;patientId=null;service.actorId=null;lastProfile=null;
   if(dialog.open)dialog.close();dialog.replaceChildren();
  });
  window.addEventListener('beforeunload',e=>{if(dirty||busy||activeWriter?.state.pending){e.preventDefault();e.returnValue=''}});
@@ -36,7 +40,26 @@ window.AURA_CONNECT=function(options){
    access=result.access;summaryEntries=result.summary||[];
    [entries,templates]=await Promise.all([service.call('list',id),service.call('templates',id)]);if(token!==epoch)return;
    timeline(result.chart);
-  }catch(error){if(token!==epoch)return;info(error.message);find('#clinicalBody').append(button('Tentar novamente',()=>{dialog.close();open(id)}));if(options.cloud.clinic.owner_id===service.actorId||options.cloud.clinic.role==='owner'||options.cloud.clinic.role==='manager')find('#clinicalBody').append(button('Gerenciar acesso clínico',manageAccess));}
+  }catch(error){
+   if(token!==epoch)return;
+   info(error.message);
+   const body=find('#clinicalBody');
+   if(error?.code==='42501'){
+    const card=document.createElement('section');card.className='card clinical-access-card';
+    const actions=document.createElement('div');actions.className='toolbar clinical-access-actions';
+    if(canManageAccess()){
+     const solo=isOwnSoloAccount();
+     card.innerHTML=`<h3>${solo?'Ativar prontuário desta paciente':'Liberar acesso clínico desta paciente'}</h3><p>${solo?'Por privacidade, o prontuário começa protegido e precisa ser liberado na primeira vez que você abre cada paciente. Assim que confirmar, ele abre automaticamente.':'Por privacidade, cada paciente precisa ter o acesso clínico liberado para a profissional responsável antes da primeira abertura.'}</p>`;
+     actions.append(button(solo?'Ativar meu acesso agora':'Liberar acesso clínico',manageAccess,false),button('Tentar novamente',()=>{dialog.close();open(id)}));
+    }else{
+     card.innerHTML='<h3>Prontuário ainda não liberado para sua conta</h3><p>Peça à proprietária do espaço para liberar seu acesso clínico a esta paciente. Assim que ela confirmar, toque em Tentar novamente.</p>';
+     actions.append(button('Tentar novamente',()=>{dialog.close();open(id)},false));
+    }
+    card.append(actions);body.append(card);
+   }else{
+    body.append(button('Tentar novamente',()=>{dialog.close();open(id)},false));
+   }
+  }
  }
  async function reload(){
   const token=epoch;info('Atualizando prontuário…');
@@ -322,18 +345,22 @@ window.AURA_CONNECT=function(options){
   clearTimeout(timer);if(dirty&&!confirm('Descartar alterações não salvas e gerenciar acesso?'))return;
   dirty=false;epoch++;info('Conferindo autorização para gerenciar acessos…');
   try{
-   const grants=await service.call('access',patientId);const body=find('#clinicalBody');body.replaceChildren(button('Voltar ao prontuário',reload));
-   const form=document.createElement('form');form.autocomplete='off';form.innerHTML=`<h3>Acesso clínico desta paciente</h3><p>O proprietário concede acesso individual. O vínculo administrativo não concede leitura clínica automaticamente.</p><label class="field">E-mail de uma conta já vinculada<input name="email" type="email" required autocomplete="off"></label><label class="field">Profissional responsável<select name="professionalId">${state.names.map((n,i)=>(state.inactivePros||[]).includes(i)?'':`<option value="${i}">${esc(n)}</option>`).join('')}</select></label><label class="field">Categoria declarada<select name="profession"><option value="outra">Outra categoria</option><option value="enfermagem">Enfermagem</option></select></label><label class="field">Conselho e registro, se aplicável<input name="registry" maxlength="120"></label><label class="field"><span><input name="write" type="checkbox"> Pode registrar e revisar conteúdo clínico</span></label><label class="field"><span><input name="export" type="checkbox"> Pode exportar com autenticação em duas etapas</span></label><button type="submit">Conceder acesso à paciente</button>`;body.append(form);
-   const ownAccount=options.cloud.clinic.owner_id===service.actorId&&state.names.filter((_,i)=>!(state.inactivePros||[]).includes(i)).length===1;
+   const grants=await service.call('access',patientId);const body=find('#clinicalBody');body.replaceChildren(button(access?'Voltar ao prontuário':'Voltar',access?reload:()=>{dialog.close();open(patientId)}));
+   const form=document.createElement('form');form.className='clinical-access-form';form.autocomplete='off';form.innerHTML=`<h3>Acesso clínico desta paciente</h3><p>O proprietário concede acesso individual. O vínculo administrativo não concede leitura clínica automaticamente.</p><label class="field">E-mail de uma conta já vinculada<input name="email" type="email" required autocomplete="off"></label><label class="field">Profissional responsável<select name="professionalId">${state.names.map((n,i)=>(state.inactivePros||[]).includes(i)?'':`<option value="${i}">${esc(n)}</option>`).join('')}</select></label><label class="field">Categoria declarada<select name="profession"><option value="outra">Outra categoria</option><option value="enfermagem">Enfermagem</option></select></label><label class="field">Conselho e registro, se aplicável<input name="registry" maxlength="120" placeholder="Ex.: COREN-DF 123456"></label><label class="field"><span><input name="write" type="checkbox"> Pode registrar e revisar conteúdo clínico</span></label><label class="field"><span><input name="export" type="checkbox"> Pode exportar com autenticação em duas etapas</span></label><button type="submit">Conceder acesso à paciente</button>`;body.append(form);
+   if(lastProfile){form.elements.profession.value=lastProfile.profession||'outra';form.elements.registry.value=lastProfile.registry||''}
+   const ownAccount=isOwnSoloAccount()&&!!options.cloud.user;
    if(ownAccount){
-    form.querySelector('h3').textContent='Ativar meu prontuário para esta paciente';form.querySelector('p').textContent='Confira seus dados profissionais e confirme uma vez para esta paciente. Você não precisa cadastrar outra conta ou outra clínica.';
+    form.querySelector('h3').textContent='Ativar meu prontuário para esta paciente';form.querySelector('p').textContent='Confira seus dados profissionais e toque no botão abaixo para liberar e abrir o prontuário desta paciente.';
     form.elements.email.value=options.cloud.user;form.elements.write.checked=true;
-    form.querySelector('button[type="submit"]').textContent='Confirmar meus dados e acesso';
+    const extra=document.createElement('details');extra.className='clinical-optional';extra.innerHTML='<summary>Opções da conta e exportação (já preenchidas)</summary>';
+    const submitButton=form.querySelector('button[type="submit"]');submitButton.textContent='Confirmar e abrir prontuário';
+    extra.append(form.elements.email.closest('label'),form.elements.professionalId.closest('label'),form.elements.export.closest('label'));
+    submitButton.before(extra);
    }
-   const grant=async data=>{busy=true;try{await service.call('grant',patientId,{...data,requestId:crypto.randomUUID()});await manageAccess();info('Permissões atualizadas.')}catch(e){info(e.message)}finally{busy=false}};
+   const grant=async data=>{busy=true;try{await service.call('grant',patientId,{...data,requestId:crypto.randomUUID()});if(data.enabled&&data.userId===service.actorId){lastProfile={profession:data.profession,registry:data.registry};epoch++;await reload();info('Acesso liberado. Prontuário pronto para uso.')}else{await manageAccess();info('Permissões atualizadas.')}}catch(e){info(e.message)}finally{busy=false}};
    form.onsubmit=async e=>{e.preventDefault();if(busy)return;const f=new FormData(form),email=String(f.get('email')).trim().toLowerCase();try{const id=await service.call('resolve_member',patientId,{email});await grant({userId:id,professionalId:Number(f.get('professionalId')),profession:f.get('profession'),registry:f.get('registry'),write:f.has('write'),export:f.has('export'),enabled:true})}catch(e){info(e.message)}};
    for(const g of grants){const row=document.createElement('div');row.className='row';const text=document.createElement('span');text.textContent=g.email+' · '+(g.enabled?(g.write?'Leitura e registro':'Leitura'):'Revogado');row.append(text);if(g.enabled)row.append(button('Revogar',()=>grant({...g,enabled:false})));body.append(row)}
-   info('Confira a habilitação profissional antes de conceder permissões. Não há exceção de suporte administrativo.');
+   info(ownAccount?'Seus dados de conta já estão preenchidos. Você não precisa cadastrar outra conta ou clínica.':'Confira a habilitação profissional antes de conceder permissões. Não há exceção de suporte administrativo.');
   }catch(e){info(e.message)}
  }
  async function templateEditor(existing=null,formKind='anamnesis'){
