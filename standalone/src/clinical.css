@@ -17,19 +17,19 @@
 .clinical-help{font-size:.88rem;line-height:1.6;color:var(--muted,#53655b)}
 .clinical-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:18px}
 .clinical-media-card img{max-width:100%;height:auto;display:block;border-radius:8px;margin:10px auto}
-.clinical-media-card h4{font-family:Georgia,serif;color:#345e4d}
+.clinical-media-card h4{font-family:Georgia,serif;color:var(--green)}
 .clinical-media-card button{margin:5px 5px 5px 0;min-height:44px}
 .clinical-media-upload{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0}
-.clinical-image-modal{width:min(95vw,1100px);max-height:94dvh;overflow:auto;border:1px solid #c39960;border-radius:16px;padding:20px;background:#fff;color:#263d33}
+.clinical-image-modal{width:min(95vw,1100px);max-height:94dvh;overflow:auto;border:1px solid var(--gold);border-radius:16px;padding:20px;background:#fff;color:var(--ink)}
 .clinical-image-modal img{max-width:100%;max-height:75dvh;object-fit:contain}
 .clinical-image-modal::backdrop{background:rgba(20,40,30,.6)}
 .clinical-photo-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .clinical-photo-pair figure{margin:0;min-width:0}
 .clinical-photo-pair figcaption{font-size:.85rem;overflow-wrap:anywhere}
-.clinical-photo-slider{position:relative;height:45dvh;background:#f4f4e9;margin:18px 0}
+.clinical-photo-slider{position:relative;height:45dvh;background:var(--cream);margin:18px 0}
 .clinical-photo-slider img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.clinical-image-modal input[type=range]{width:100%;accent-color:#345e4d;min-height:44px}
-.clinical-image-modal :focus-visible{outline:2px solid #c39960;outline-offset:2px}
+.clinical-image-modal input[type=range]{width:100%;accent-color:var(--green);min-height:44px}
+.clinical-image-modal :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(min-width:760px){.clinical-media-upload{grid-template-columns:1fr 1fr}.clinical-media-upload small,.clinical-media-upload button{grid-column:1/-1}}
 .clinical-stock-row{min-width:0;margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:8px}
 .clinical-stock-row legend{padding:0 6px;color:var(--green);font-weight:600}
@@ -59,3 +59,7 @@
 .clinical-search-card h4{margin:0 0 8px;color:var(--green);font:600 18px Georgia,serif}
 .clinical-search-summary{white-space:pre-wrap;overflow-wrap:anywhere;max-height:4.5em;overflow:hidden;line-height:1.5}
 @media(max-width:360px){.clinical-search-period{grid-template-columns:minmax(0,1fr)}}
+.clinical-access-card h3,.clinical-access-form h3{margin-top:0;font:600 19px Georgia,serif;color:var(--green)}
+.clinical-access-card p,.clinical-access-form p{line-height:1.55;color:var(--ink)}
+.clinical-access-actions{margin-top:16px;gap:10px}
+.clinical-access-actions button,.clinical-access-form button[type=submit]{min-height:44px}

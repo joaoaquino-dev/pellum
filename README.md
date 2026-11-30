@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <a href="https://usepellum.vercel.app/conheca/"><strong>Conheça o produto</strong></a>
+  <a href="https://usepellum.netlify.app/conheca/"><strong>Conheça o produto</strong></a>
   · <a href="https://github.com/joaoaquino-dev/pellum/tree/main/standalone">Código da versão independente</a>
   · <a href="docs/PORTFOLIO.md">Estudo de caso</a>
   · <a href="https://www.instagram.com/usepellum/">Instagram</a>
 </p>
 
-> **English:** Pellum is a multi-tenant management platform for aesthetics professionals and clinics, covering scheduling, supply-based pricing, batch/expiry inventory, and financial payouts. Built with JavaScript, Supabase Auth, PostgreSQL (Row Level Security & transactional RPCs), and Vercel. Detailed documentation below is in Portuguese.
+> **English:** Pellum is a multi-tenant management platform for aesthetics professionals and clinics, covering scheduling, supply-based pricing, batch/expiry inventory, financial payouts, and clinical records. Built with JavaScript, esbuild, Supabase Auth, PostgreSQL (Row Level Security & transactional RPCs), and Netlify. Detailed documentation below is in Portuguese.
 
 ## Por que a Pellum existe
 
@@ -22,7 +22,7 @@ Entre os atendimentos, uma profissional de estética precisa organizar horários
 
 O projeto surgiu de uma necessidade real de gestão e evoluiu com feedbacks de usuárias. A interface prioriza o celular, mantendo navegação e tabelas para uso no computador.
 
-**Tecnologias da versão independente:** JavaScript · HTML · CSS · esbuild · Supabase Auth · PostgreSQL · Vercel.
+**Tecnologias da versão independente:** JavaScript · HTML · CSS · esbuild · Supabase Auth · PostgreSQL · Netlify.
 
 ## O que você pode conhecer
 
@@ -35,7 +35,7 @@ O projeto surgiu de uma necessidade real de gestão e evoluiu com feedbacks de u
 | Financeiro | Recebimentos, despesas, parcelas estimadas e repasses |
 | Clínicas e acesso | Múltiplas clínicas, vínculos de equipe, liberação de contas e administração |
 
-O acesso ao sistema depende de confirmação de e-mail e liberação administrativa. A [página pública](https://usepellum.vercel.app/conheca/) apresenta o produto sem exigir cadastro. Não há credenciais de demonstração publicadas.
+O acesso ao sistema depende de confirmação de e-mail e liberação administrativa. A [página pública](https://usepellum.netlify.app/conheca/) apresenta o produto sem exigir cadastro. Não há credenciais de demonstração publicadas.
 
 WhatsApp abre uma conversa ou rascunho; o envio é feito pela pessoa. Parcelas são registros financeiros, sem processamento de pagamento.
 
@@ -52,20 +52,20 @@ Leia o [estudo de caso](docs/PORTFOLIO.md) para entender decisões, limites e ex
 
 ## Código e estrutura
 
-A `main` contém a aplicação independente Supabase + Vercel. O piloto Aura/ChatGPT/D1 permanece no histórico; parte de sua infraestrutura ainda está na árvore por compatibilidade, mas não entra no build publicado. Veja [o mapa do repositório](docs/REPOSITORY_GUIDE.md) e [as notas do legado](docs/LEGACY.md).
+A `main` contém exclusivamente a aplicação independente Supabase + Netlify. O piloto histórico Aura/ChatGPT/D1 foi removido da árvore principal e permanece preservado no histórico Git. Veja [o mapa do repositório](docs/REPOSITORY_GUIDE.md) e [as notas do legado](docs/LEGACY.md).
 
 ## Arquitetura
 
 | Camada | Responsabilidade |
 | --- | --- |
 | Frontend estático | JavaScript, HTML e CSS; entrada em `standalone/src/` e telas compartilhadas em `public/aura/` |
-| Build | esbuild; artefatos em `standalone/dist` |
+| Build | esbuild; artefatos minificados em `standalone/dist` |
 | Identidade | Supabase Auth, confirmação de e-mail, sessão e licença individual |
-| Acesso e persistência | PostgreSQL, RLS e RPCs autorizadas; snapshots JSONB por clínica |
-| Hospedagem | Vercel |
+| Acesso e persistência | PostgreSQL, RLS e RPCs autorizadas; snapshots JSONB por clínica + tabelas clínicas |
+| Hospedagem | Netlify (`usepellum.netlify.app`) |
 | E-mail transacional | Supabase Auth com SMTP Brevo, conforme registro de configuração |
 
-React/Next, D1 e Drizzle na raiz pertencem ao legado. Os nomes internos `aura_*` foram mantidos por compatibilidade.
+Os nomes internos `aura_*` e `public/aura/` foram mantidos por compatibilidade com o banco e histórico existentes.
 
 ## Executar e verificar
 
