@@ -6,7 +6,7 @@ Frontend estático que reutiliza as telas da Pellum e conecta login e dados ao p
 
 Dentro de `standalone`, execute `npm ci --workspaces=false` e `npm run build`. O resultado é `standalone/dist`. A configuração em `supabase.public.json` contém somente URL e chave **publicável**; nunca inserir secret/service_role ou senha do banco. Versões de dependências e lockfile estão fixados.
 
-Na Vercel, importe o repositório e selecione a branch de migração, Root Directory na raiz do repositório, Framework Other. O `vercel.json` da raiz define instalação, build e diretório de saída; o build reutiliza os arquivos compartilhados de `public/aura`. Não comprar planos ou configurar domínio automaticamente. Escolher um plano compatível com o uso comercial antes de vender o produto.
+No **Netlify**, o arquivo `netlify.toml` na raiz define `base = "standalone"`, `command = "npm ci && npm run build"` e `publish = "dist"`; o build reutiliza os arquivos compartilhados de `public/aura` e publica em `https://usepellum.netlify.app`. Não comprar planos ou configurar domínio automaticamente. Escolher um plano compatível com o uso comercial antes de vender o produto.
 
 ## Configurações externas ainda necessárias
 

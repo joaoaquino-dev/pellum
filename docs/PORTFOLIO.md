@@ -2,7 +2,7 @@
 
 **Gestão de clínicas de estética · produto em evolução · referência de 09/11/2026**
 
-[Conhecer o produto](https://usepellum.vercel.app/conheca/) · [Examinar a versão independente](https://github.com/joaoaquino-dev/pellum/tree/main)
+[Conhecer o produto](https://usepellum.netlify.app/conheca/) · [Examinar a versão independente](https://github.com/joaoaquino-dev/pellum/tree/main)
 
 ## O problema
 

@@ -5,10 +5,9 @@ Leia [docs/CODEX_HANDOFF.md](docs/CODEX_HANDOFF.md), [docs/PROJECT_CONTEXT.md](d
 Registro de transferência: 09/11/2026, America/Sao_Paulo. Fontes verificadas e lacunas estão nesses documentos.
 
 ## Base correta
-- Repositório privado: joaoaquino-dev/pellum.
-- Produção identificada na Vercel: commit 9d911fc86e0b7c3df109ce41274512c64997afe0, branch fix/whatsapp-contact.
-- main ainda aponta para o piloto Aura/ChatGPT/D1 em 76ced1d62f5c830341ee87b6c288244550636425. Não usar main como sinônimo de produção nem promover o legado por engano.
-- Este PR documental parte da versão de produção e tem fix/whatsapp-contact como destino. Não fazer merge automaticamente, consolidar branches ou publicar por conta própria.
+- Repositório: `joaoaquino-dev/pellum` (branch principal `main`).
+- Produção hospedada no **Netlify** (`https://usepellum.netlify.app` e landing em `https://usepellum.netlify.app/conheca/`), configurada em `netlify.toml` (base `standalone`, saída `dist`). **A Vercel foi descontinuada — nunca referenciar Vercel como hospedagem atual.**
+- Trabalhar via branches e Pull Requests para `main`, sem `force push` e sem apagar branches.
 
 ## Arquitetura e convenções
 - Produção é frontend estático JavaScript, HTML e CSS, compilado por esbuild em standalone/dist.
