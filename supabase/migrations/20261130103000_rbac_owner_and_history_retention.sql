@@ -369,6 +369,7 @@ begin
  return v;
 end;
 $$;
-revoke all on function aura_private.rpc(text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function aura_private.rpc(text, uuid, jsonb) from public, anon;
+grant execute on function aura_private.rpc(text, uuid, jsonb) to authenticated;
 
 commit;
