@@ -12,7 +12,7 @@ export function wireAccountNavigation(root,{isAdmin,onSignOut}){
  if(isAdmin&&!footer.querySelector('[data-platform-link]')){
   const admin=root.createElement('a');
   admin.href='#admin';
-  admin.textContent='Administração da Aura';
+  admin.textContent='Administração da Pellum';
   admin.dataset.platformLink='true';
   footer.prepend(admin);
  }
