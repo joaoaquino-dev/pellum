@@ -1,15 +1,26 @@
 # Pellum — contexto técnico e funcional
 
-Registro: 09/11/2026 (America/Sao_Paulo). Este documento descreve evidências recuperadas; não certifica prontidão comercial ou conformidade jurídica.
+Registro: 09/11/2026 (America/Sao_Paulo), com atualização em 01/12/2026. Este documento descreve evidências recuperadas; não certifica prontidão comercial ou conformidade jurídica.
 
-## 1. Fontes e estado de referência
+## 0. Atualização de 01/12/2026
+Resumo do que mudou desde o registro de 09/11. Onde as seções abaixo divergem deste resumo, vale este resumo; os trechos marcados como históricos preservam o que foi observado em 09/11.
+
+- **Base de código:** `main` em `e7561bc` (30/11/2026) contém a aplicação independente. Não há branches com trabalho fora da main.
+- **Hospedagem:** Netlify (https://usepellum.netlify.app), configurada em `netlify.toml`. A Vercel foi descontinuada e o `vercel.json` não é mais a configuração de produção.
+- **Legado:** app/, components/, db/, drizzle/, worker/ e demais arquivos do piloto Next/D1 foram removidos da árvore em 30/11 (`b5ff68d`). Ficam no histórico Git.
+- **Módulo clínico:** tabelas e RPCs clínicas (migrations 20261109211636 a 20261110152901), `standalone/src/runtime-clinical.js`, `clinical-server/` e `api/clinical-media.mjs` existem em código. O backend de mídia é desativado por padrão e o módulo não é anunciado como publicado.
+- **Preço padrão de procedimentos:** migration 20261125110500_procedure_default_prices.
+- **Acesso restrito à proprietária:** migration 20261130103000_rbac_owner_and_history_retention (detalhes na seção 4). Aplicação em produção não confirmada no repositório.
+- **Testes:** `npm --prefix standalone test` roda 21 scripts no CI (20 unitários e a verificação do pacote estático); 31 testes PGlite/Playwright exigem `npm ci --prefix tests/clinical`.
+
+## 1. Fontes e estado de referência (histórico, 09/11)
 Repositório privado [joaoaquino-dev/pellum](https://github.com/joaoaquino-dev/pellum).
 Código de referência: [9d911fc](https://github.com/joaoaquino-dev/pellum/tree/9d911fc86e0b7c3df109ce41274512c64997afe0), branch fix/whatsapp-contact.
 A API da Vercel associa esse SHA ao último deployment de produção READY consultado: dpl_FvcFVCJetUXgAAVmnfYpEUxXzPiN.
 Endereço de uso: https://usepellum.vercel.app/; apresentação pública: /conheca/.
 Isso confirma metadados de publicação, não uma nova validação autenticada da aplicação.
 
-A main está em 76ced1d62f5c830341ee87b6c288244550636425, de 28/10/2026, com piloto Aura/ChatGPT/D1. Não acompanha a produção independente.
+Em 09/11 a main estava em 76ced1d62f5c830341ee87b6c288244550636425, de 28/10/2026, com piloto Aura/ChatGPT/D1. Isso foi superado; veja a seção 0.
 Outras pontas consultadas: feat/supabase-login b644bb6; security/application-review bccc645; audit/production-2026-11-04 737c2f7; ui/refinement-2026-11-05 11a3fd9. Não foram alteradas ou consolidadas.
 O PR de transferência parte de fix/whatsapp-contact, para que o diff contenha só documentação.
 
@@ -36,12 +47,12 @@ SaaS de gestão para profissionais e clínicas de estética, com múltiplas clí
 | Administração | Liberação/suspensão/revogação de uso, gestão de usuários e exclusão protegida |
 | Público | Conheça, CTA de contato, favicon, compartilhamento, sitemap e 404 |
 
-Não há implementação verificada de prontuário completo, anamnese, fotos clínicas, assinatura clínica, cobrança recorrente ou pagamento por gateway. Parcelas são agenda financeira, não processamento de pagamento. WhatsApp abre um rascunho/conversa; não existe envio automático confirmado.
+Em 09/11 não havia implementação verificada de prontuário completo, anamnese, fotos clínicas ou assinatura clínica; esse código foi adicionado depois (seção 0) e não está anunciado como publicado. Não há cobrança recorrente nem pagamento por gateway. Parcelas são agenda financeira, não processamento de pagamento. WhatsApp abre um rascunho/conversa; não existe envio automático confirmado.
 A conversa recente de prontuário é planejamento para um prompt futuro, não prova de implementação nem instrução para iniciar esse trabalho.
 
 ## 3. Arquitetura e estrutura
-Produção: navegador → frontend estático Vercel → Supabase Auth/Data API/RPC → PostgreSQL.
-O bundle usa @supabase/supabase-js 2.118.0 e esbuild 0.28.2, fixados em standalone/package.json e package-lock.json.
+Produção: navegador → frontend estático Netlify → Supabase Auth/Data API/RPC → PostgreSQL.
+O bundle usa @supabase/supabase-js 2.119.2 e esbuild 0.28.2, fixados em standalone/package.json e package-lock.json.
 
 | Caminho | Responsabilidade |
 | --- | --- |
@@ -55,12 +66,13 @@ O bundle usa @supabase/supabase-js 2.118.0 e esbuild 0.28.2, fixados em standalo
 | standalone/landing/ | Apresentação pública e 404 |
 | standalone/assets/ e brand.json | Identidade e ícones |
 | standalone/supabase.public.json | Configuração pública de conexão; valores não copiados para esta documentação |
-| vercel.json | Framework Other, comandos de build, saída e headers |
+| netlify.toml | Base standalone, comando de build, saída dist e variáveis públicas de build |
 | supabase/migrations/ e templates/ | Histórico SQL e templates de confirmação/recuperação |
 | tests/ e security/ | Testes, evidências, relatórios e rascunhos não aplicados |
-| app/, db/, drizzle/, worker/, components/ | Piloto legado Next/React, Cloudflare D1/Drizzle e infraestrutura do Sites |
+| standalone/src/runtime-clinical.js, clinical.css | Interface do prontuário e da liberação de acesso clínico |
+| clinical-server/ e api/clinical-media.mjs | Backend clínico de mídia, documentos e backup; desativado por padrão |
 
-A raiz ainda declara Next 16.3.4, React 19.2.6, TypeScript 5.9.3, Tailwind 4.2.1, vinext e Wrangler. Sua presença não significa que a produção seja React/Next. O endpoint legado app/api/clinic/route.ts não é o backend da versão independente.
+O piloto Next/React, D1/Drizzle e worker foi removido da árvore em 30/11; o package.json da raiz apenas delega build, check e test à pasta standalone.
 Não há Edge Functions no projeto Supabase consultado. Não foram encontrados buckets de Storage.
 O build substitui o bootstrap demonstrativo por window.AURA_DATA, concatena extensões em ordem e reescreve handlers para um dispatcher sem eval. O código demonstrativo não deve virar dados reais.
 CSP restringe scripts à origem e conexão ao Supabase; estilos inline continuam permitidos. Headers incluem nosniff, strict-origin-when-cross-origin e no-cache.
@@ -97,7 +109,16 @@ Políticas encontradas nos schemas public/storage:
 | aura_members | aura_members_owner_read | SELECT authenticated | aura_private.can_access(clinic_id, true) |
 
 Não foram encontradas políticas nas cinco tabelas privadas, que permanecem com RLS. A ausência é intencional segundo a revisão existente, com operações encapsuladas nos helpers.
-A definição atual de can_access verifica account_active e vínculo por e-mail na clínica. O parâmetro p_owner não é utilizado; logo nomes owner_read não demonstram restrição ao proprietário. Isso já foi registrado na auditoria, não corrigido nesta transferência.
+Em 09/11, can_access verificava account_active e vínculo por e-mail na clínica, sem usar p_owner; os nomes owner_read não restringiam leitura à proprietária.
+
+### Migração de acesso restrito à proprietária (30/11/2026)
+`supabase/migrations/20261130103000_rbac_owner_and_history_retention.sql`, PR #19 com correções nos PRs #20 e #21. O cabeçalho exige aplicação primeiro em staging, nunca automática em produção; não há registro de aplicação em produção.
+- can_access(p_clinic, true) passa a exigir `aura_clinics.owner_id = identity().user_id`. Com isso, as políticas aura_history_owner_read e aura_members_owner_read passam de fato a limitar leitura à proprietária.
+- rpc_core e rpc restringem à proprietária as ações member, history, restore, delete_preview e delete_clinic. member, restore e delete_clinic exigem AAL2 com fator verificado.
+- get devolve owner_id e role da clínica e só inclui a lista de membros para a proprietária. Não proprietárias recebem papel do vínculo (padrão manager).
+- get e history não usam mais FOR UPDATE; save, restore e demais escritas continuam serializadas.
+- aura_history mantém no máximo 100 snapshots por clínica; aura_private.request_results com mais de 7 dias são removidos a cada escrita do usuário.
+- EXECUTE em aura_private.rpc permanece concedido a authenticated.
 
 ### RPCs e identidade
 Entradas públicas SECURITY INVOKER:
@@ -110,6 +131,9 @@ account_active exige licença active, não vencida, sessão posterior a revoked_
 Ações de cliente incluem get, create, save, member, history, restore, export, delete_preview e delete_clinic. O servidor valida o estado e a autorização. Não inferir autorização a partir de botões escondidos.
 
 ### Migrações registradas e divergências
+Migrations posteriores a 09/11 no repositório: 20261109211636 a 20261110152901 (módulo clínico), 20261125110500 procedure_default_prices e 20261130103000 rbac_owner_and_history_retention. Conferir o registro remoto antes de assumir que estão aplicadas.
+
+Registro de 09/11:
 As oito primeiras versões coincidem com os arquivos: 20261028152705 aura_initial; 20261028161248 licensing_admin_security; 20261028185829 clinic_professional_roster; 20261028192814 clinic_procedure_catalog; 20261028195618 platform_user_deletion; 20261028202415 owner_user_deletion; 20261028204011 clinic_deletion; 20261028235350 products_edit_archive.
 Duas diferenças exigem conferência antes de qualquer futura operação de migrations:
 
@@ -145,16 +169,17 @@ A conversa Design registra insatisfação com a altura dos registros de estoque 
 Contato/suporte público abre o WhatsApp do proprietário conforme o commit 9d911fc; não substituir por outro canal.
 
 ## 7. Integrações e decisões
-- GitHub: repositório privado e branches de desenvolvimento; main desatualizada.
-- Vercel: projeto prj_xNNqxkDzMtJScbuTbt1Fhp5bjdRA, equipe team_O1p3X85GgLd3XRyMPwZIDZfJ; Node 24.x, framework null/Other, saída standalone/dist.
+- GitHub: repositório público; main é a base de desenvolvimento e o CI Standalone CI roda em push e PR.
+- Netlify: hospedagem atual, configurada em netlify.toml.
+- Vercel (descontinuada): projeto prj_xNNqxkDzMtJScbuTbt1Fhp5bjdRA, equipe team_O1p3X85GgLd3XRyMPwZIDZfJ; serve apenas aviso de mudança.
 - Supabase: autenticação e banco; URL e chave publicável consumidas no build do arquivo existente, sem segredo privilegiado no navegador.
 - Brevo: SMTP de confirmação/recuperação do Supabase. docs/EMAILS-ACTIVATED-AND-MARK-2026-10-29.md registra ativação e templates aplicados; isso supera a pendência de ativação de relatórios anteriores. Entrega real não foi comprovada nessa verificação nem nesta transferência.
-- Sites/ChatGPT/D1: origem histórica, mantida na árvore; acesso ao D1 e dados antigos não foi recuperado.
+- Sites/ChatGPT/D1: origem histórica, removida da árvore em 30/11 e preservada no histórico Git; acesso ao D1 e dados antigos não foi recuperado.
 - Nenhum provedor de cobrança/assinatura foi confirmado.
 Decisões centrais: reutilizar a interface existente, separar frontend independente do legado, guardar agregado por compatibilidade, usar RPC transacional e licenças individuais, preservar histórico e marca em vez de reconstruir o produto.
 
 ## 8. Documentação existente e limites
-Preservar README.md e docs/MIGRACAO.md como registros do piloto; suas afirmações de Supabase não implementado descrevem o passado.
+O README.md descreve a aplicação atual. docs/MIGRACAO.md e docs/history/README-AURA.md são registros do piloto; suas afirmações de Supabase não implementado descrevem o passado.
 Consultar standalone/README.md, security/REVIEW-2026-10-28.md, docs/AUDIT-PRODUCTION-2026-11-04.md, docs/UI-UX-2026-11-05.md, docs/TEAM-AND-ADMIN-FIX-2026-10-28.md, docs/ONBOARDING-AND-PROCEDURES-2026-10-28.md, docs/PRODUCTS-AND-PENDING-AUTH-2026-10-29.md, docs/EMAILS-ACTIVATED-AND-MARK-2026-10-29.md e docs/LEGAL-DRAFTS-REVIEW.md.
 Esses relatórios distinguem testes simulados, SQL com rollback e fluxos reais não testados. Nenhum teste anterior foi reexecutado nesta transferência.
 Pendências atuais e instruções para retomar estão em CODEX_HANDOFF.md; configuração em ENVIRONMENT_SETUP.md.
