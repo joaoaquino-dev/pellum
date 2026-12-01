@@ -46,5 +46,9 @@ Registro de transferência: 09/11/2026, America/Sao_Paulo. Fontes verificadas e 
 - Preservar marca Pellum, composição, verde #345e4d, dourado #c39960, fundos claros e fontes Georgia/Segoe UI/Arial. Usar tokens atuais do CSS; mobile-first, toque, foco e acessibilidade.
 - WhatsApp é abertura de conversa/orçamento pelo usuário, sem envio automático.
 
-## Limite desta transferência
-Somente documentação. Aguardar o prompt separado do proprietário antes de implementar produção, prontuário, anamnese, fotos, correções ou auditoria aprofundada. Nesta etapa não alterar código, banco, migrations, configurações, secrets, variáveis, identidade visual, dados ou deploy. Preservar documentos existentes e não apagar arquivos.
+## Protocolo Multi-IA (Claude + Gemini/Antigravity + Codex)
+O João usa várias IAs ao mesmo tempo neste projeto. Este `AGENTS.md` é a fonte única de verdade para todas.
+- **Ao iniciar:** leia `HANDOFF.md` (entradas do topo) e o `C:\dev\AGENTS.md` (visão geral de todos os projetos).
+- **Ao encerrar ou após mudança relevante:** adicione uma entrada no topo do `HANDOFF.md` (data/hora, qual IA, o que foi feito, arquivos, próximo passo).
+- Não desfaça trabalho de outra IA sem registrar no `HANDOFF.md`. Na dúvida, pergunte ao João.
+- Nunca registre secrets, tokens ou conteúdo de `.env` no `HANDOFF.md`.
