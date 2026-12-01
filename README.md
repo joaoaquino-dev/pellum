@@ -84,13 +84,13 @@ npm --prefix standalone test
 
 O build gera `standalone/dist`. Para servir uma prévia local com Python 3, execute `python -m http.server 4173 --directory standalone/dist --bind 127.0.0.1` e abra `http://127.0.0.1:4173/conheca/`. Build e testes foram executados em Linux com Node 24; a abertura do servidor e os fluxos autenticados não foram homologados nesta sessão. Não altere a lista de redirects do Supabase para fazer uma prévia funcionar.
 
-O comando `test` executa os 11 scripts JavaScript e a verificação do alvo estático; rode o build antes dele. Não é teste de entrega de e-mail ou gravação remota.
+O comando `test` executa 21 scripts: 20 testes JavaScript de `tests/` e a verificação do pacote estático (`security/assert-deployment.mjs`). Rode o build antes dele. Os 31 testes clínicos com PGlite/Playwright só entram depois de `npm ci --prefix tests/clinical`. Não é teste de entrega de e-mail ou gravação remota.
 
 Não execute migrations ou testes SQL automaticamente contra produção. Use dados fictícios em ambiente controlado.
 
 ## Evidências e limites
 
-**Verificação automatizada (CI):** o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executa instalação da versão independente, build, checagens de sintaxe, 19 scripts de teste unitários/standalone e validação do pacote estático em `ubuntu-latest` (Node 24) a cada push e Pull Request na `main`. Consulte também o [relatório de publicação](docs/PUBLICATION_REVIEW.md). Não foram usados dados reais de pacientes em testes ou materiais públicos.
+**Verificação automatizada (CI):** o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executa instalação da versão independente, build, checagens de sintaxe, 20 scripts de teste unitários e a validação do pacote estático (21 no total) em `ubuntu-latest` (Node 24) a cada push e Pull Request na `main`. Consulte também o [relatório de publicação](docs/PUBLICATION_REVIEW.md). Não foram usados dados reais de pacientes em testes ou materiais públicos.
 
 
 A [auditoria de 04/11](https://github.com/joaoaquino-dev/pellum/blob/main/docs/AUDIT-PRODUCTION-2026-11-04.md) registra 40 asserções SQL, 11 scripts JavaScript e as limitações daquela execução. O [relatório de interface](https://github.com/joaoaquino-dev/pellum/blob/main/docs/UI-UX-2026-11-05.md) distingue testes responsivos com dados fictícios e APIs simuladas de validação remota real.

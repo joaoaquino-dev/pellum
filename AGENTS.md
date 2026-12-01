@@ -31,7 +31,7 @@ Registro de transferência: 09/11/2026, America/Sao_Paulo. Fontes verificadas e 
 - Nunca colocar service_role/secret ou senha de banco no frontend. A configuração existente de cliente contém apenas URL e chave publicável.
 - Autoridade de acesso é do banco: identidade, licença individual, sessão viva e vínculo com clínica. Filtros de interface não bastam.
 - RLS está ativo nas oito tabelas. Escrita de negócio passa por RPC; preservar revisão otimista, idempotência, validação, auditoria e isolamento entre clínicas.
-- can_access atualmente não diferencia p_owner; não inventar um nível de acesso restrito só pelo nome da política ou pelo papel exibido.
+- A migration 20261130103000 faz can_access respeitar p_owner e restringe membros, histórico, restauração e exclusão à proprietária. Confirmar no banco se ela foi aplicada antes de assumir esse comportamento; não inferir acesso só pelo nome da política ou pelo papel exibido.
 - MFA apenas administrativo é uma proposta não aplicada. Não executar docs/PROPOSED-admin-only-mfa.sql nem rascunhos para contornar recusas anteriores de revisão automática.
 - Não editar migrations já aplicadas. Há divergências de versões entre repositório e banco descritas no contexto; não reaplicar arquivos para tentar alinhá-las.
 - Snapshots internos não equivalem a recuperação externa de desastre. Não presumir que backups, e-mail ou fluxos reais estão validados.
