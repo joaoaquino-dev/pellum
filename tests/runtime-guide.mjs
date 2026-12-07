@@ -138,6 +138,7 @@ active.navigate('#ajuda');
 assert.match(active.getAppHtml(), /Como usar a Pellum\./);
 assert.match(active.getAppHtml(), /Por onde começar\?/);
 assert.match(active.getAppHtml(), /Dúvidas frequentes \(FAQ\)/);
-assert.ok((active.getAppHtml().match(/class="faq-item"/g) || []).length >= 5, 'FAQ should list at least 5 items');
+assert.match(active.getAppHtml(), /Como simular sublocação de clínica ou sala por hora\?/);
+assert.ok((active.getAppHtml().match(/class="faq-item"/g) || []).length >= 6, 'FAQ should list at least 6 items');
 
 console.log('PASS: runtime-guide first-access banner, dismiss persistence, active-clinic suppression and FAQ help view.');
