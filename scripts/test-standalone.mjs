@@ -22,6 +22,7 @@ const unitTests=[
  'tests/portable-backup-key.mjs',
  'tests/products-ui.mjs',
  'tests/public-seo.mjs',
+ 'tests/runtime-guide.mjs',
  'tests/security-actions.mjs',
  'tests/team-model.mjs',
  'security/assert-deployment.mjs'
