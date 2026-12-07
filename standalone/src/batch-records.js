@@ -435,3 +435,51 @@ export function buildAppointmentWhatsappURL({ whatsappBaseUrl, patientName, date
   return out;
  }
 
+ export function computeSubleaseCost(hourlyRate, hours) {
+  const rate = Number(hourlyRate);
+  const hrs = Number(hours);
+  if (!Number.isFinite(rate) || !Number.isFinite(hrs) || rate <= 0 || hrs <= 0) {
+   return { hourlyRate: 0, hours: 0, totalCents: 0, total: 0 };
+  }
+  const totalCents = Math.round(rate * hrs * 100);
+  return {
+   hourlyRate: fromCents(roundCents(rate)),
+   hours: roundQty(hrs),
+   totalCents,
+   total: fromCents(totalCents)
+  };
+ }
+
+ export function allocateSublease(hourlyRate, hours, owner = '0', percent = 100, solo = true) {
+  const base = computeSubleaseCost(hourlyRate, hours);
+  if (base.totalCents <= 0) {
+   return { ...base, part1Cents: 0, part2Cents: 0, part1: 0, part2: 0 };
+  }
+  if (solo || owner === '0') {
+   return { ...base, part1Cents: base.totalCents, part2Cents: 0, part1: base.total, part2: 0 };
+  }
+  if (owner === '1') {
+   return { ...base, part1Cents: 0, part2Cents: base.totalCents, part1: 0, part2: base.total };
+  }
+  if (owner === 'split') {
+   const pct = Math.max(0, Math.min(100, Number(percent) || 0));
+   const part1Cents = Math.round((base.totalCents * pct) / 100);
+   const part2Cents = base.totalCents - part1Cents;
+   return {
+    ...base,
+    part1Cents,
+    part2Cents,
+    part1: fromCents(part1Cents),
+    part2: fromCents(part2Cents)
+   };
+  }
+  return { ...base, part1Cents: base.totalCents, part2Cents: 0, part1: base.total, part2: 0 };
+ }
+
+ export function formatSubleaseHours(hours) {
+  const hrs = roundQty(hours);
+  if (!Number.isFinite(hrs) || hrs <= 0) return '0h';
+  return hrs.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + 'h';
+ }
+
+
