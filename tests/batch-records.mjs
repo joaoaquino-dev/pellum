@@ -2,14 +2,17 @@ import assert from 'node:assert/strict';
 import {
  addDaysIso,
  allocateReceivedCents,
+ allocateSublease,
  buildAppointmentWhatsappURL,
  buildBatchCommit,
  canDeleteRecord,
  computeDiscountFromFinal,
  computeFinalFromDiscount,
+ computeSubleaseCost,
  distributeDiscountCents,
  filterUpcomingAppointments,
  formatDiscountSummary,
+ formatSubleaseHours,
  groupRecordsByDate,
  joinAppointmentProcedures,
  reservedProductQty,
@@ -242,5 +245,30 @@ const dist = distributeDiscountCents([100000, 50000], 15000);
 assert.deepEqual(dist, [10000, 5000]);
 assert.equal(distributeDiscountCents([10000, 10000, 10000], 100).reduce((a, b) => a + b, 0), 100);
 
-console.log('PASS: batch records allocation, accumulated stock validation, mixed solo/partnership commit, agenda procedure joining, WhatsApp confirmation URL, record deletion guards, default prices, discounts, agenda finance summary, 7-day filter, and patient history grouping.');
+// 13. Clinic sublease calculation & allocation (solo, partnership owners, split cents)
+assert.deepEqual(computeSubleaseCost(0, 2), { hourlyRate: 0, hours: 0, totalCents: 0, total: 0 });
+assert.deepEqual(computeSubleaseCost(-50, 2), { hourlyRate: 0, hours: 0, totalCents: 0, total: 0 });
+assert.deepEqual(computeSubleaseCost(80, 1.5), { hourlyRate: 80, hours: 1.5, totalCents: 12000, total: 120 });
+assert.deepEqual(computeSubleaseCost(75.5, 1.25), { hourlyRate: 75.5, hours: 1.25, totalCents: 9438, total: 94.38 });
+
+const subSolo = allocateSublease(80, 2, '1', 70, true);
+assert.equal(subSolo.total, 160);
+assert.equal(subSolo.part1, 160);
+assert.equal(subSolo.part2, 0);
+
+const subPartner2 = allocateSublease(80, 2, '1', 70, false);
+assert.equal(subPartner2.part1, 0);
+assert.equal(subPartner2.part2, 160);
+
+const subSplit = allocateSublease(33.33, 1, 'split', 70, false);
+assert.equal(subSplit.part1Cents + subSplit.part2Cents, subSplit.totalCents);
+assert.equal(subSplit.part1, 23.33);
+assert.equal(subSplit.part2, 10);
+
+assert.equal(formatSubleaseHours(1), '1h');
+assert.equal(formatSubleaseHours(1.5), '1,5h');
+assert.equal(formatSubleaseHours(0.75), '0,75h');
+assert.equal(formatSubleaseHours(0), '0h');
+
+console.log('PASS: batch records allocation, accumulated stock validation, mixed solo/partnership commit, agenda procedure joining, WhatsApp confirmation URL, record deletion guards, default prices, discounts, agenda finance summary, 7-day filter, patient history grouping, and clinic sublease.');
 

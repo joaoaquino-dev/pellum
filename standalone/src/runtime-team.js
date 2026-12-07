@@ -8,9 +8,21 @@ window.AURA_CONNECT=function(options){
  const currentIds=()=>{const ids=active(),one=Number($('#professional1')?.value??ids[0]),two=$('#professional2')?.value;return two===undefined?(ids.length>1?[one,ids[1]]:[one]):two===''?[one]:[one,Number(two)]};
  const oldReadTeam=readCalc;
  readCalc=function(){const r=oldReadTeam(),ids=currentIds();return {...r,professionalIds:ids,professionalNames:ids.map(i=>state.names[i]),...(ids.length===1?{percent:100,cost2:0,feeOwner:'0',mode:'gross'}:{})}};
+ const readSublease=r=>{
+  const batch=window.AURA_BATCH_RECORDS;
+  const solo=(r.professionalIds?.length||1)===1;
+  const owner=solo?'0':($('#subleaseOwner')?.value||'0');
+  const rate=$('#subleaseRate')?.value??0;
+  const hours=$('#subleaseHours')?.value??0;
+  if(batch?.allocateSublease)return batch.allocateSublease(rate,hours,owner,r.percent,solo);
+  const totalCents=Math.max(0,Math.round((Number(rate)||0)*(Number(hours)||0)*100));
+  const total=totalCents/100;
+  return {hourlyRate:Number(rate)||0,hours:Number(hours)||0,totalCents,total,part1Cents:totalCents,part2Cents:0,part1:total,part2:0};
+ };
+ const formatHours=h=>window.AURA_BATCH_RECORDS?.formatSubleaseHours?window.AURA_BATCH_RECORDS.formatSubleaseHours(h):`${Number(h)||0}h`;
  const oldValidTeam=validCalc;
  validCalc=function(){const ids=currentIds();if(new Set(ids).size!==ids.length){toast('Escolha profissionais diferentes para a parceria.');return false}return oldValidTeam()};
- updateResult=function(){const r=readCalc();if(r.discount>r.price||r.percent<0||r.percent>100||new Set(r.professionalIds).size!==r.professionalIds.length){$('#result').innerHTML='<h2>Confira os valores e as profissionais.</h2>';return}const c=calc(r),names=recordNames(r);$('#result').innerHTML=`<small>VALOR FINAL À PACIENTE</small><div class="bigmoney">${money(c.total)}</div><p>${names.length===1?'Atendimento individual · 100%':`Divisão ${r.percent}% / ${100-r.percent}%`}</p>${names.map((name,i)=>`<div class="sectiongap"><h2>${esc(name)}</h2><div class="row"><span>Parte do atendimento</span><span>${money(i?c.b:c.a)}</span></div><div class="row"><span>Produtos e insumos</span><span>− ${money(i?r.cost2:r.cost1)}</span></div><div class="row"><b>Sobra estimada</b><b>${money(i?c.net2:c.net1)}</b></div></div>`).join('')}<small class="sectiongap">Taxa do pagamento: ${money(c.fee)}. Antes de impostos e despesas fixas. ${r.mode==='reimburse'?'Os produtos são reembolsados antes da divisão.':''}</small>`};
+ updateResult=function(){const r=readCalc();if(r.discount>r.price||r.percent<0||r.percent>100||new Set(r.professionalIds).size!==r.professionalIds.length){$('#result').innerHTML='<h2>Confira os valores e as profissionais.</h2>';return}const c=calc(r),names=recordNames(r),sub=readSublease(r);$('#result').innerHTML=`<small>VALOR FINAL À PACIENTE</small><div class="bigmoney">${money(c.total)}</div><p>${names.length===1?'Atendimento individual · 100%':`Divisão ${r.percent}% / ${100-r.percent}%`}</p>${names.map((name,i)=>{const subPart=i?sub.part2:sub.part1,net=Math.round(((i?c.net2:c.net1)-subPart)*100)/100;return `<div class="sectiongap"><h2>${esc(name)}</h2><div class="row"><span>Parte do atendimento</span><span>${money(i?c.b:c.a)}</span></div><div class="row"><span>Produtos e insumos</span><span>− ${money(i?r.cost2:r.cost1)}</span></div>${subPart>0?`<div class="row"><span>Sublocação da clínica</span><span>− ${money(subPart)}</span></div>`:''}<div class="row"><b>Sobra estimada</b><b>${money(net)}</b></div></div>`}).join('')}<small class="sectiongap">Taxa do pagamento: ${money(c.fee)}.${sub.total>0?` Sublocação simulada: ${money(sub.total)} (${formatHours(sub.hours)} × ${money(sub.hourlyRate)}/h).`:''} Antes de impostos e despesas fixas. ${r.mode==='reimburse'?'Os produtos são reembolsados antes da divisão.':''}</small>`};
  calculator=function(){
   consumption.reset();
   $('#app').innerHTML=head('Quanto cobrar?','Informe o valor e os materiais usados. O resultado aparece na hora.')+`<div class="grid pricing-layout"><form class="card" id="calcform">
@@ -39,7 +51,11 @@ window.AURA_CONNECT=function(options){
    <details class="sectiongap" id="pricingPayment"><summary>Desconto e taxa do cartão</summary><div class="formgrid">${num('discount','Desconto (R$)',0)}${num('fee','Taxa do pagamento (%)',0,'max="100"')}</div>
     <label class="field" id="pricingFeeOwner">Quem paga a taxa?<select id="feeOwner"></select></label>
    </details>
-   <details class="sectiongap"><summary>Calcular o preço a partir de quanto quero ganhar</summary>${num('targetNet','Quanto quer que sobre para quem atende? (R$)',0)}<button type="button" class="secondary" id="pricingTarget">Calcular preço necessário</button><small>Usa os materiais, a divisão e a taxa deste cálculo.</small></details>
+   <details class="sectiongap" id="pricingSublease"><summary>Sublocação de clínica</summary><div class="formgrid">${num('subleaseRate','Valor por hora (R$)',0)}${num('subleaseHours','Quantidade de horas',0)}</div>
+    <label class="field" id="pricingSubleaseOwner">Quem paga a sublocação?<select id="subleaseOwner"></select></label>
+    <small id="pricingSubleaseSummary">Opcional. Informe valor por hora e tempo de uso para incluir na simulação.</small>
+   </details>
+   <details class="sectiongap"><summary>Calcular o preço a partir de quanto quero ganhar</summary>${num('targetNet','Quanto quer que sobre para quem atende? (R$)',0)}<button type="button" class="secondary" id="pricingTarget">Calcular preço necessário</button><small>Usa os materiais, a sublocação, a divisão e a taxa deste cálculo.</small></details>
    <div class="actions sectiongap"><button type="submit">Registrar atendimento</button><button type="button" class="secondary" id="pricingQuote">Preparar orçamento para WhatsApp</button></div>
   </form><div><div class="card result" id="result" aria-live="polite"></div><p class="sub">Simular não salva valores. Use “Registrar atendimento” quando quiser lançar no financeiro.</p></div></div>`;
   const drawMaterials=()=>{
@@ -64,10 +80,11 @@ window.AURA_CONNECT=function(options){
    $('#cost1').closest('.field').firstChild.textContent=solo?'Custo total dos materiais (R$)':'Custo total dos materiais de '+state.names[ids[0]]+' (R$)';
    if(!solo){$('#percent').closest('.field').firstChild.textContent=state.names[ids[0]]+' (%)';$('#percent2').closest('.field').firstChild.textContent=state.names[ids[1]]+' (%)';$('#cost2').closest('.field').firstChild.textContent='Custo total dos materiais de '+state.names[ids[1]]+' (R$)'}
    $('#feeOwner').innerHTML=ids.map((id,i)=>`<option value="${i}">${esc(state.names[id])}</option>`).join('')+(!solo?'<option value="split">Cada pessoa paga sua parte</option>':'');$('#pricingFeeOwner').hidden=solo;
+   $('#subleaseOwner').innerHTML=ids.map((id,i)=>`<option value="${i}">${esc(state.names[id])}</option>`).join('')+(!solo?'<option value="split">Cada pessoa paga sua parte</option>':'');$('#pricingSubleaseOwner').hidden=solo;
    $('#consumeProduct').innerHTML='<option value="">Selecione um material…</option>'+state.products.filter(p=>!p.deleted&&ids.includes(p.owner)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.lot?' · '+esc(p.lot):''} · ${money(p.price/p.quantity)} / ${esc(p.unit||'unidade')}</option>`).join('');
    updateResult();
   };
-  const refresh=()=>{updateResult();$('#pricingSplitExplanation').textContent=$('#splitMode').value==='reimburse'?'Primeiro, cada pessoa recebe de volta o que gastou em materiais. A porcentagem vale sobre o restante.':'A porcentagem vale sobre o valor cobrado, após o desconto. Depois, saem os materiais de quem os forneceu.'};
+  const refresh=()=>{updateResult();$('#pricingSplitExplanation').textContent=$('#splitMode').value==='reimburse'?'Primeiro, cada pessoa recebe de volta o que gastou em materiais. A porcentagem vale sobre o restante.':'A porcentagem vale sobre o valor cobrado, após o desconto. Depois, saem os materiais de quem os forneceu.';const sub=readSublease(readCalc()),summary=$('#pricingSubleaseSummary');if(summary)summary.textContent=sub.total>0?`Total da sublocação: ${money(sub.total)} (${formatHours(sub.hours)} × ${money(sub.hourlyRate)}/h). Entra na simulação; para acompanhar no mês, lance em Despesas.`:'Opcional. Informe valor por hora e tempo de uso para incluir na simulação.'};
   let previousIds=currentIds();
   const changePeople=()=>{
    if((consumption.get().length||Number($('#cost1').value)||Number($('#cost2').value))&&!confirm('Trocar as pessoas e limpar os materiais deste cálculo? O valor cobrado será mantido.')){$('#professional1').value=String(previousIds[0]);$('#professional2').value=previousIds.length>1?String(previousIds[1]):'';return}
@@ -98,6 +115,7 @@ window.AURA_CONNECT=function(options){
   };
   $('#calcform').onsubmit=e=>{e.preventDefault();if(validCalc())recordForm()};sync();refresh();
  };
+ window.targetPrice=()=>{const r=readCalc(),target=+$('#targetNet').value,sub=readSublease(r);if(r.percent<=0||target<0||r.fee>=100)return toast('Confira a divisão, taxa e objetivo.');let lo=r.discount,hi=Math.max(1000,(target+sub.part1)*5);for(let i=0;i<30&&calc({...r,price:hi}).net1-sub.part1<target;i++)hi*=2;for(let i=0;i<60;i++){let mid=(lo+hi)/2;if(calc({...r,price:mid}).net1-sub.part1>=target)hi=mid;else lo=mid}$('#price').value=(Math.ceil(hi*100)/100).toFixed(2);$('#price').dispatchEvent(new Event('input',{bubbles:true}));updateResult()};
  window.addConsumption=()=>{const p=state.products.find(p=>p.id===$('#consumeProduct').value),qty=+$('#consumeQty').value;if(!p||p.deleted||qty<=0)return toast('Selecione o produto e a quantidade.');const slot=currentIds().indexOf(p.owner);if(slot<0)return toast('O produto pertence a uma profissional que não participa deste procedimento. Selecione a proprietária na parceria ou use outro lote.');if(p.expiry&&p.expiry<today())return toast('Esse lote está vencido.');const used=total(consumption.get().filter(c=>c.id===p.id),c=>c.qty);if(qty+used>p.balance){$('#manualPricingCosts').open=true;return toast('Lembre-se de revisar seu estoque. Você pode informar o custo manualmente e registrar sem baixar este lote.');}const cost=Math.round(p.price/p.quantity*qty*100)/100;consumption.get().push({id:p.id,mid:uid(),qty,cost,owner:p.owner});$('#cost'+(slot+1)).value=(+$('#cost'+(slot+1)).value+cost).toFixed(2);updateResult();$('#consumptionList').innerHTML=consumption.get().map(c=>`<small>${esc(state.products.find(p=>p.id===c.id).name)} · ${c.qty} · ${money(c.cost)}</small>`).join('')};
  const oldRecordTeam=recordForm;
  recordForm=function(id){oldRecordTeam(id);const f=$('#cloudRecord');if(!f)return;const r=state.records.find(x=>x.id===id)||readCalc();for(const [key,i] of [['cost1',0],['cost2',1]])if(f.elements[key])f.elements[key].closest('.field').firstChild.textContent='Produtos e insumos de '+(recordNames(r)[i]||'parceria')+' (R$)';if(recordNames(r).length===1&&f.elements.cost2){f.elements.cost2.closest('.field').hidden=true;f.elements.cost2.value=0}};
